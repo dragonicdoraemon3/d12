@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>テイマー・ローグライク 試作</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #17172a, #0b0b13);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .status-item {
+      background: rgba(255,255,255,0.08);
+      padding: 8px;
+      border-radius: 12px;
+    }
+
+    .hp-section {
+      margin-top: 10px;
+    }
+
+    .hp-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    .hp-bar {
+      width: 100%;
+      height: 15px;
+      background: rgba(255,255,255,0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .player-hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #49e670, #c3ff72);
+      width: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .enemy-hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff4d6d, #ffb703);
+      width: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .enemy-box {
+      text-align: center;
+      background: linear-gradient(180deg, rgba(255, 80, 100, 0.2), rgba(255, 255, 255, 0.06));
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .enemy-visual {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 8px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .enemy-body {
+      width: 82px;
+      height: 82px;
+      border-radius: 46% 54% 50% 50%;
+      background: radial-gradient(circle at 30% 25%, #ff9ab5, #c92c54 55%, #531322);
+      box-shadow: 0 0 22px rgba(255, 70, 110, 0.45);
+      position: relative;
+      animation: floaty 1.8s ease-in-out infinite;
+    }
+
+    .enemy-body::before,
+    .enemy-body::after {
+      content: "";
+      position: absolute;
+      top: 30px;
+      width: 12px;
+      height: 18px;
+      background: #fff;
+      border-radius: 50%;
+    }
+
+    .enemy-body::before {
+      left: 22px;
+    }
+
+    .enemy-body::after {
+      right: 22px;
+    }
+
+    .enemy-eye {
+      position: absolute;
+      top: 37px;
+      width: 6px;
+      height: 6px;
+      background: #111;
+      border-radius: 50%;
+      z-index: 2;
+    }
+
+    .eye-left {
+      left: 27px;
+    }
+
+    .eye-right {
+      right: 27px;
+    }
+
+    .enemy-horn {
+      position: absolute;
+      top: 2px;
+      width: 22px;
+      height: 28px;
+      background: #ffc6d7;
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    }
+
+    .horn-left {
+      left: 20px;
+      transform: rotate(-20deg);
+    }
+
+    .horn-right {
+      right: 20px;
+      transform: rotate(20deg);
+    }
+
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .enemy-name {
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .characters {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .card {
+      position: relative;
+      background: rgba(255,255,255,0.1);
+      border: 2px solid transparent;
+      border-radius: 16px;
+      padding: 10px 6px;
+      text-align: center;
+      min-height: 156px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border 0.12s ease, background 0.12s ease;
+    }
+
+    .card.selected {
+      border-color: #7cf7c5;
+      background: rgba(124, 247, 197, 0.16);
+      transform: translateY(-3px);
+    }
+
+    .portrait {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      margin: 0 auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      background: rgba(255,255,255,0.18);
+    }
+
+    .girl-visual {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      margin: 0 auto 6px;
+      position: relative;
+      background: #ffd6e7;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.55);
+      box-shadow: 0 0 12px rgba(255,255,255,0.16);
+    }
+
+    .girl-visual::before {
+      content: "";
+      position: absolute;
+      left: 13px;
+      top: 24px;
+      width: 7px;
+      height: 9px;
+      background: #111;
+      border-radius: 50%;
+      box-shadow: 27px 0 #111;
+      z-index: 3;
+    }
+
+    .girl-visual::after {
+      content: "";
+      position: absolute;
+      left: 25px;
+      top: 43px;
+      width: 14px;
+      height: 6px;
+      border-bottom: 2px solid #9f1239;
+      border-radius: 50%;
+      z-index: 3;
+    }
+
+    .girl-hair {
+      position: absolute;
+      left: -5px;
+      top: -9px;
+      width: 74px;
+      height: 39px;
+      border-radius: 50% 50% 38% 38%;
+      z-index: 2;
+    }
+
+    .girl-body {
+      position: absolute;
+      left: 18px;
+      bottom: -5px;
+      width: 28px;
+      height: 20px;
+      border-radius: 10px 10px 0 0;
+      z-index: 1;
+    }
+
+    .girl-aruka .girl-hair { background: #ef4444; }
+    .girl-aruka .girl-body { background: #fb923c; }
+
+    .girl-mitsuki .girl-hair { background: #60a5fa; }
+    .girl-mitsuki .girl-body { background: #93c5fd; }
+
+    .girl-yuzuri .girl-hair { background: #34d399; }
+    .girl-yuzuri .girl-body { background: #86efac; }
+
+    .girl-rara .girl-hair { background: #a78bfa; }
+    .girl-rara .girl-body { background: #c4b5fd; }
+
+    .girl-kurumi .girl-hair { background: #f59e0b; }
+    .girl-kurumi .girl-body { background: #fde68a; }
+
+    .char-name {
+      font-weight: 900;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .char-role {
+      font-size: 11px;
+      color: #ddd;
+      min-height: 28px;
+    }
+
+    .life-count {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #ffe066;
+      font-weight: 800;
+    }
+
+    .enemy-side-note {
+      margin-top: 4px;
+      font-size: 10px;
+      color: #ff9ee4;
+      font-weight: 800;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 10px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #111;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: linear-gradient(90deg, #7cf7c5, #a8dadc);
+    }
+
+    button.danger {
+      background: linear-gradient(90deg, #ffb703, #fb8500);
+    }
+
+    button.pink {
+      background: linear-gradient(90deg, #ff9ee4, #f72585);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .log {
+      height: 150px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e7e7e7;
+    }
+
+    .log div {
+      margin-bottom: 3px;
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-button {
+      text-align: left;
+      background: rgba(255,255,255,0.92);
+    }
+
+    .deck-list {
+      font-size: 12px;
+      line-height: 1.7;
+      color: #eee;
+    }
+
+    .small {
+      font-size: 12px;
+      color: #ccc;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .game-over {
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    .game-over h2 {
+      color: #ff6b6b;
+      margin: 0 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="panel title">テイマー・ローグライク 試作版</div>
+
+    <div class="panel">
+      <div class="status-grid">
+        <div class="status-item">階層：<span id="stage">1</span></div>
+        <div class="status-item">デッキ人数：<span id="deckCount">10</span></div>
+        <div class="status-item">撃破数：<span id="killCount">0</span></div>
+        <div class="status-item">シールド：<span id="playerShield">0</span></div>
+      </div>
+
+      <div class="hp-section">
+        <div class="hp-label">
+          <span>テイマーHP</span>
+          <span><span id="playerHp">100</span>/<span id="playerMaxHp">100</span></span>
+        </div>
+        <div class="hp-bar">
+          <div id="playerHpFill" class="player-hp-fill"></div>
+        </div>
+      </div>
+
+      <div class="small" style="margin-top:8px;">
+        プレイヤー毒：<span id="playerPoison">0</span> /
+        プレイヤー爆弾：<span id="playerBomb">0</span>
+      </div>
+    </div>
+
+    <div id="routePanel" class="panel">
+      <div style="font-weight:900; margin-bottom:8px;">進む方向を選択</div>
+      <div class="buttons">
+        <button class="primary" onclick="chooseRoute('battle')">敵の気配</button>
+        <button class="pink" onclick="chooseRoute('gacha')">召喚陣</button>
+      </div>
+      <div class="small" style="margin-top:8px;">
+        10階層ごとにボスが出現します。召喚陣では0〜3回ガチャを引けます。
+      </div>
+    </div>
+
+    <div id="battlePanel" class="panel hidden">
+      <div class="enemy-box">
+        <div class="enemy-visual">
+          <div class="enemy-horn horn-left"></div>
+          <div class="enemy-horn horn-right"></div>
+          <div class="enemy-body">
+            <div class="enemy-eye eye-left"></div>
+            <div class="enemy-eye eye-right"></div>
+          </div>
+        </div>
+
+        <div class="enemy-name" id="enemyName">敵</div>
+
+        <div class="hp-label">
+          <span>敵HP</span>
+          <span><span id="enemyHp">0</span>/<span id="enemyMaxHp">0</span></span>
+        </div>
+
+        <div class="hp-bar">
+          <div id="enemyHpFill" class="enemy-hp-fill"></div>
+        </div>
+
+        <div class="small" style="margin-top:8px;">
+          毒：<span id="enemyPoison">0</span> /
+          爆弾：<span id="enemyBomb">0</span> /
+          敵シールド：<span id="enemyShield">0</span>
+        </div>
+      </div>
+
+      <div style="font-weight:900; margin:12px 0 8px;">
+        このターンの3人から2人を選択
+      </div>
+
+      <div id="hand" class="characters"></div>
+
+      <button id="actionButton" class="primary" style="width:100%; margin-top:10px;" onclick="performAction()" disabled>
+        2人を選んで行動
+      </button>
+
+      <div class="small" style="margin-top:8px;">
+        選ばなかった1人は敵側としてプレイヤーに行動します。キャラは3回行動すると消滅します。
+      </div>
+    </div>
+
+    <div id="rewardPanel" class="panel hidden">
+      <div style="font-weight:900; margin-bottom:8px;">戦闘報酬を1つ選択</div>
+      <div id="rewardChoices" class="choice-list"></div>
+    </div>
+
+    <div id="gachaPanel" class="panel hidden">
+      <div style="font-weight:900; margin-bottom:8px;">召喚陣</div>
+      <div id="gachaInfo" class="small"></div>
+      <button id="gachaButton" class="pink" style="width:100%; margin-top:10px;" onclick="rollGacha()">
+        ガチャを引く
+      </button>
+      <button class="primary" style="width:100%; margin-top:8px;" onclick="finishGacha()">
+        進む
+      </button>
+    </div>
+
+    <div class="panel">
+      <div style="font-weight:900; margin-bottom:6px;">デッキ状況</div>
+      <div id="deckList" class="deck-list"></div>
+    </div>
+
+    <div class="panel log" id="log"></div>
+  </div>
+
+  <script>
+    const CHARACTER_MASTER = {
+      aruka: {
+        id: "aruka",
+        name: "アルカ",
+        role: "攻撃",
+        emoji: "🔥",
+        desc: "まっすぐ殴る前衛少女",
+        action: "attack"
+      },
+      mitsuki: {
+        id: "mitsuki",
+        name: "ミツキ",
+        role: "防御",
+        emoji: "🛡️",
+        desc: "静かに守る盾役少女",
+        action: "defense"
+      },
+      yuzuri: {
+        id: "yuzuri",
+        name: "ユズリ",
+        role: "回復",
+        emoji: "💚",
+        desc: "優しく癒やす回復少女",
+        action: "heal"
+      },
+      rara: {
+        id: "rara",
+        name: "ラーラ",
+        role: "毒",
+        emoji: "☠️",
+        desc: "甘く危険な毒使い",
+        action: "poison"
+      },
+      kurumi: {
+        id: "kurumi",
+        name: "クルミ",
+        role: "爆弾",
+        emoji: "💣",
+        desc: "爆発が大好きな発明少女",
+        action: "bomb"
+      }
+    };
+
+    const game = {
+      stage: 1,
+      killCount: 0,
+      playerHp: 100,
+      playerMaxHp: 100,
+      playerShield: 0,
+      playerPoison: 0,
+      playerBomb: 0,
+      stats: {
+        attack: 10,
+        defense: 6,
+        heal: 10,
+        poison: 4,
+        bomb: 22
+      },
+      deck: [],
+      hand: [],
+      selectedIds: [],
+      enemy: null,
+      gachaLeft: 0,
+      inBattle: false
+    };
+
+    let uidCounter = 1;
+
+    function createCharacter(type) {
+      const base = CHARACTER_MASTER[type];
+
+      return {
+        uid: uidCounter++,
+        type: base.id,
+        name: base.name,
+        role: base.role,
+        emoji: base.emoji,
+        desc: base.desc,
+        action: base.action,
+        actionsLeft: 3
+      };
+    }
+
+    function initGame() {
+      game.stage = 1;
+      game.killCount = 0;
+      game.playerHp = 100;
+      game.playerMaxHp = 100;
+      game.playerShield = 0;
+      game.playerPoison = 0;
+      game.playerBomb = 0;
+
+      game.stats = {
+        attack: 10,
+        defense: 6,
+        heal: 10,
+        poison: 4,
+        bomb: 22
+      };
+
+      game.deck = [];
+      game.hand = [];
+      game.selectedIds = [];
+      game.enemy = null;
+      game.gachaLeft = 0;
+      game.inBattle = false;
+
+      uidCounter = 1;
+
+      for (let i = 0; i < 5; i++) game.deck.push(createCharacter("aruka"));
+      for (let i = 0; i < 3; i++) game.deck.push(createCharacter("mitsuki"));
+      for (let i = 0; i < 2; i++) game.deck.push(createCharacter("yuzuri"));
+
+      clearLog();
+      log("あなたはテイマーとして少女たちを率いる。");
+      log("少女たちは味方でも敵側でも、3回行動すると力尽きる。");
+
+      showRoute();
+      updateUI();
+    }
+
+    function chooseRoute(route) {
+      if (game.stage % 10 === 0) {
+        startBattle(true);
+        return;
+      }
+
+      if (route === "battle") {
+        startBattle(false);
+      } else {
+        startGacha();
+      }
+    }
+
+    function startBattle(isBoss) {
+      if (game.deck.length <= 0) {
+        gameOver("デッキにキャラがいなくなった。");
+        return;
+      }
+
+      const baseHp = 38 + game.stage * 8;
+      const bossBonus = isBoss ? 65 + game.stage * 6 : 0;
+      const enemyAttack = 6 + Math.floor(game.stage * 1.35) + (isBoss ? 5 : 0);
+
+      game.enemy = {
+        name: isBoss ? `深層のボス Lv.${game.stage}` : `影の獣 Lv.${game.stage}`,
+        hp: baseHp + bossBonus,
+        maxHp: baseHp + bossBonus,
+        attack: enemyAttack,
+        poison: 0,
+        bomb: 0,
+        shield: 0
+      };
+
+      game.playerShield = 0;
+      game.inBattle = true;
+
+      document.getElementById("routePanel").classList.add("hidden");
+      document.getElementById("gachaPanel").classList.add("hidden");
+      document.getElementById("rewardPanel").classList.add("hidden");
+      document.getElementById("battlePanel").classList.remove("hidden");
+
+      log(`${game.enemy.name} が現れた。`);
+      drawHand();
+      updateUI();
+    }
+
+    function drawHand() {
+      game.selectedIds = [];
+
+      if (game.deck.length <= 0) {
+        gameOver("デッキにキャラがいなくなった。");
+        return;
+      }
+
+      const shuffled = [...game.deck].sort(() => Math.random() - 0.5);
+      game.hand = shuffled.slice(0, Math.min(3, shuffled.length));
+      renderHand();
+    }
+
+    function renderHand() {
+      const handEl = document.getElementById("hand");
+      handEl.innerHTML = "";
+
+      game.hand.forEach(char => {
+        const div = document.createElement("div");
+        div.className = "card";
+
+        if (game.selectedIds.includes(char.uid)) {
+          div.classList.add("selected");
+        }
+
+        div.onclick = () => toggleSelect(char.uid);
+
+        div.innerHTML = `
+          <div class="girl-visual girl-${char.type}">
+            <div class="girl-hair"></div>
+            <div class="girl-body"></div>
+          </div>
+          <div class="char-name">${char.name}</div>
+          <div class="char-role">${char.role}<br>${char.desc}</div>
+          <div class="life-count">残り行動 ${char.actionsLeft}/3</div>
+          ${game.selectedIds.includes(char.uid) ? "" : `<div class="enemy-side-note">未選択なら敵側行動</div>`}
+        `;
+
+        handEl.appendChild(div);
+      });
+
+      document.getElementById("actionButton").disabled =
+        game.selectedIds.length !== Math.min(2, game.hand.length);
+    }
+
+    function toggleSelect(uid) {
+      if (game.selectedIds.includes(uid)) {
+        game.selectedIds = game.selectedIds.filter(id => id !== uid);
+      } else {
+        if (game.selectedIds.length >= 2) return;
+        game.selectedIds.push(uid);
+      }
+
+      renderHand();
+    }
+
+    function performAction() {
+      const selected = game.hand.filter(c => game.selectedIds.includes(c.uid));
+      const unselected = game.hand.filter(c => !game.selectedIds.includes(c.uid));
+
+      selected.forEach(char => {
+        useCharacterAction(char, "player");
+        consumeCharacterLife(char);
+      });
+
+      unselected.forEach(char => {
+        useCharacterAction(char, "enemy");
+        consumeCharacterLife(char);
+      });
+
+      removeDeadCharacters();
+
+      applyStartEndEffects();
+
+      if (game.enemy.hp <= 0) {
+        winBattle();
+        return;
+      }
+
+      enemyTurn();
+
+      if (game.playerHp <= 0) {
+        gameOver("テイマーのHPが尽きた。");
+        return;
+      }
+
+      if (game.deck.length <= 0) {
+        gameOver("誰もあなたのもとに残らなかった。");
+        return;
+      }
+
+      drawHand();
+      updateUI();
+    }
+
+    function useCharacterAction(char, side) {
+      if (side === "player") {
+        usePlayerSideAction(char);
+      } else {
+        useEnemySideAction(char);
+      }
+    }
+
+    function usePlayerSideAction(char) {
+      switch (char.action) {
+        case "attack": {
+          const damage = Math.max(0, game.stats.attack - game.enemy.shield);
+          const blocked = Math.min(game.enemy.shield, game.stats.attack);
+          game.enemy.shield = Math.max(0, game.enemy.shield - game.stats.attack);
+          damageEnemy(damage);
+          log(`${char.name}の攻撃！ ${damage}ダメージ。${blocked > 0 ? `敵シールドが${blocked}削れた。` : ""}`);
+          break;
+        }
+
+        case "defense":
+          game.playerShield += game.stats.defense;
+          log(`${char.name}が守りを固めた。シールド +${game.stats.defense}。`);
+          break;
+
+        case "heal": {
+          const before = game.playerHp;
+          game.playerHp = Math.min(game.playerMaxHp, game.playerHp + game.stats.heal);
+          log(`${char.name}が回復した。HP +${game.playerHp - before}。`);
+          break;
+        }
+
+        case "poison":
+          game.enemy.poison += game.stats.poison;
+          log(`${char.name}が敵に毒を付与。毒 +${game.stats.poison}。`);
+          break;
+
+        case "bomb":
+          game.enemy.bomb += game.stats.bomb;
+          log(`${char.name}が敵に爆弾を仕掛けた。爆弾 +${game.stats.bomb}。`);
+          break;
+      }
+    }
+
+    function useEnemySideAction(char) {
+      switch (char.action) {
+        case "attack": {
+          const enemyDamage = Math.ceil(game.stats.attack * 0.8);
+          damagePlayer(enemyDamage);
+          log(`${char.name}が敵側についた！ テイマーに${enemyDamage}ダメージ。`);
+          break;
+        }
+
+        case "defense": {
+          const amount = Math.ceil(game.stats.defense * 0.8);
+          game.enemy.shield += amount;
+          log(`${char.name}が敵側についた！ 敵シールド +${amount}。`);
+          break;
+        }
+
+        case "heal": {
+          const amount = Math.ceil(game.stats.heal * 0.8);
+          const before = game.enemy.hp;
+          game.enemy.hp = Math.min(game.enemy.maxHp, game.enemy.hp + amount);
+          log(`${char.name}が敵側についた！ 敵HP +${game.enemy.hp - before}。`);
+          break;
+        }
+
+        case "poison": {
+          const amount = Math.ceil(game.stats.poison * 0.8);
+          game.playerPoison += amount;
+          log(`${char.name}が敵側についた！ テイマーに毒 +${amount}。`);
+          break;
+        }
+
+        case "bomb": {
+          const amount = Math.ceil(game.stats.bomb * 0.8);
+          game.playerBomb += amount;
+          log(`${char.name}が敵側についた！ テイマーに爆弾 +${amount}。`);
+          break;
+        }
+      }
+    }
+
+    function consumeCharacterLife(char) {
+      char.actionsLeft -= 1;
+
+      if (char.actionsLeft <= 0) {
+        log(`${char.name}は3回行動し、力尽きた。`);
+      }
+    }
+
+    function removeDeadCharacters() {
+      game.deck = game.deck.filter(char => char.actionsLeft > 0);
+      game.hand = game.hand.filter(char => char.actionsLeft > 0);
+    }
+
+    function applyStartEndEffects() {
+      if (!game.enemy) return;
+
+      if (game.enemy.poison > 0) {
+        const poisonDamage = applyDamageToEnemyWithShield(game.enemy.poison);
+        log(`毒が敵を蝕む。${poisonDamage}ダメージ。`);
+      }
+
+      if (game.enemy.bomb > 0) {
+        const bombDamage = applyDamageToEnemyWithShield(game.enemy.bomb);
+        log(`敵に仕掛けた爆弾が起爆！ ${bombDamage}ダメージ。`);
+        game.enemy.bomb = 0;
+      }
+
+      if (game.playerPoison > 0) {
+        damagePlayer(game.playerPoison);
+        log(`毒がテイマーを蝕む。${game.playerPoison}ダメージ。`);
+      }
+
+      if (game.playerBomb > 0) {
+        damagePlayer(game.playerBomb);
+        log(`テイマーに仕掛けられた爆弾が起爆！ ${game.playerBomb}ダメージ。`);
+        game.playerBomb = 0;
+      }
+    }
+
+    function enemyTurn() {
+      const raw = game.enemy.attack;
+      const blocked = Math.min(game.playerShield, raw);
+      const damage = raw - blocked;
+
+      game.playerShield = Math.max(0, game.playerShield - raw);
+      game.playerHp -= damage;
+
+      if (damage > 0) {
+        log(`${game.enemy.name}の攻撃。${damage}ダメージ。`);
+      } else {
+        log(`${game.enemy.name}の攻撃をシールドで防いだ。`);
+      }
+    }
+
+    function applyDamageToEnemyWithShield(amount) {
+      const blocked = Math.min(game.enemy.shield, amount);
+      const damage = amount - blocked;
+      game.enemy.shield = Math.max(0, game.enemy.shield - amount);
+      damageEnemy(damage);
+      return damage;
+    }
+
+    function damageEnemy(amount) {
+      game.enemy.hp = Math.max(0, game.enemy.hp - amount);
+    }
+
+    function damagePlayer(amount) {
+      const blocked = Math.min(game.playerShield, amount);
+      const damage = amount - blocked;
+      game.playerShield = Math.max(0, game.playerShield - amount);
+      game.playerHp = Math.max(0, game.playerHp - damage);
+    }
+
+    function winBattle() {
+      log(`${game.enemy.name}を倒した！`);
+      game.killCount++;
+      game.inBattle = false;
+      game.enemy = null;
+      game.stage++;
+
+      document.getElementById("battlePanel").classList.add("hidden");
+      showRewards();
+      updateUI();
+    }
+
+    function showRewards() {
+      const rewards = [
+        {
+          text: "攻撃力 +3",
+          apply: () => {
+            game.stats.attack += 3;
+            log("攻撃力が上昇した。");
+          }
+        },
+        {
+          text: "防御力 +3",
+          apply: () => {
+            game.stats.defense += 3;
+            log("防御力が上昇した。");
+          }
+        },
+        {
+          text: "回復力 +4",
+          apply: () => {
+            game.stats.heal += 4;
+            log("回復力が上昇した。");
+          }
+        },
+        {
+          text: "毒効果 +2",
+          apply: () => {
+            game.stats.poison += 2;
+            log("毒効果が上昇した。");
+          }
+        },
+        {
+          text: "爆弾威力 +6",
+          apply: () => {
+            game.stats.bomb += 6;
+            log("爆弾威力が上昇した。");
+          }
+        },
+        {
+          text: "HPを一部回復",
+          apply: () => {
+            const amount = Math.floor(game.playerMaxHp * 0.25);
+            game.playerHp = Math.min(game.playerMaxHp, game.playerHp + amount);
+            log(`HPを${amount}回復した。`);
+          }
+        }
+      ];
+
+      const choices = [...rewards].sort(() => Math.random() - 0.5).slice(0, 3);
+      const box = document.getElementById("rewardChoices");
+      box.innerHTML = "";
+
+      choices.forEach(reward => {
+        const btn = document.createElement("button");
+        btn.className = "choice-button";
+        btn.textContent = reward.text;
+        btn.onclick = () => {
+          reward.apply();
+          document.getElementById("rewardPanel").classList.add("hidden");
+          showRoute();
+          updateUI();
+        };
+        box.appendChild(btn);
+      });
+
+      document.getElementById("rewardPanel").classList.remove("hidden");
+    }
+
+    function startGacha() {
+      game.gachaLeft = Math.floor(Math.random() * 4);
+
+      document.getElementById("routePanel").classList.add("hidden");
+      document.getElementById("battlePanel").classList.add("hidden");
+      document.getElementById("rewardPanel").classList.add("hidden");
+      document.getElementById("gachaPanel").classList.remove("hidden");
+
+      if (game.gachaLeft === 0) {
+        log("召喚陣は淡く光っただけだった……。今回は引けない。");
+      } else {
+        log(`召喚陣が開いた。${game.gachaLeft}回召喚できる。`);
+      }
+
+      updateGachaUI();
+      updateUI();
+    }
+
+    function rollGacha() {
+      if (game.gachaLeft <= 0) return;
+
+      const pool = [
+        "aruka",
+        "aruka",
+        "mitsuki",
+        "mitsuki",
+        "yuzuri",
+        "rara",
+        "kurumi"
+      ];
+
+      const type = pool[Math.floor(Math.random() * pool.length)];
+      const char = createCharacter(type);
+      game.deck.push(char);
+      game.gachaLeft--;
+
+      log(`ガチャ結果：${char.emoji} ${char.name} が仲間になった。残り行動は3回。`);
+
+      updateGachaUI();
+      updateUI();
+    }
+
+    function updateGachaUI() {
+      document.getElementById("gachaInfo").textContent = `残り召喚回数：${game.gachaLeft}`;
+      document.getElementById("gachaButton").disabled = game.gachaLeft <= 0;
+    }
+
+    function finishGacha() {
+      game.stage++;
+      showRoute();
+      updateUI();
+    }
+
+    function showRoute() {
+      if (game.deck.length <= 0) {
+        gameOver("デッキにキャラがいなくなった。");
+        return;
+      }
+
+      document.getElementById("routePanel").classList.remove("hidden");
+      document.getElementById("battlePanel").classList.add("hidden");
+      document.getElementById("rewardPanel").classList.add("hidden");
+      document.getElementById("gachaPanel").classList.add("hidden");
+
+      if (game.stage % 10 === 0) {
+        log(`${game.stage}階層。逃げ場のないボス戦が近い。`);
+      }
+    }
+
+    function updateUI() {
+      document.getElementById("stage").textContent = game.stage;
+      document.getElementById("deckCount").textContent = game.deck.length;
+      document.getElementById("playerHp").textContent = Math.max(0, game.playerHp);
+      document.getElementById("playerMaxHp").textContent = game.playerMaxHp;
+      document.getElementById("killCount").textContent = game.killCount;
+      document.getElementById("playerShield").textContent = game.playerShield;
+      document.getElementById("playerPoison").textContent = game.playerPoison;
+      document.getElementById("playerBomb").textContent = game.playerBomb;
+
+      const playerPercent = Math.max(0, Math.min(100, game.playerHp / game.playerMaxHp * 100));
+      document.getElementById("playerHpFill").style.width = `${playerPercent}%`;
+
+      if (game.enemy) {
+        document.getElementById("enemyName").textContent = game.enemy.name;
+        document.getElementById("enemyHp").textContent = game.enemy.hp;
+        document.getElementById("enemyMaxHp").textContent = game.enemy.maxHp;
+        document.getElementById("enemyPoison").textContent = game.enemy.poison;
+        document.getElementById("enemyBomb").textContent = game.enemy.bomb;
+        document.getElementById("enemyShield").textContent = game.enemy.shield;
+
+        const enemyPercent = Math.max(0, Math.min(100, game.enemy.hp / game.enemy.maxHp * 100));
+        document.getElementById("enemyHpFill").style.width = `${enemyPercent}%`;
+      }
+
+      renderDeckList();
+    }
+
+    function renderDeckList() {
+      const groups = {};
+
+      game.deck.forEach(char => {
+        if (!groups[char.name]) {
+          groups[char.name] = {
+            emoji: char.emoji,
+            count: 0,
+            life1: 0,
+            life2: 0,
+            life3: 0
+          };
+        }
+
+        groups[char.name].count++;
+
+        if (char.actionsLeft === 1) groups[char.name].life1++;
+        if (char.actionsLeft === 2) groups[char.name].life2++;
+        if (char.actionsLeft === 3) groups[char.name].life3++;
+      });
+
+      const lines = Object.keys(CHARACTER_MASTER).map(key => {
+        const name = CHARACTER_MASTER[key].name;
+        const emoji = CHARACTER_MASTER[key].emoji;
+        const g = groups[name];
+
+        if (!g) {
+          return `${emoji} ${name}：0人`;
+        }
+
+        return `${emoji} ${name}：${g.count}人　残3:${g.life3} / 残2:${g.life2} / 残1:${g.life1}`;
+      });
+
+      lines.push("");
+      lines.push(`攻撃:${game.stats.attack} 防御:${game.stats.defense} 回復:${game.stats.heal}`);
+      lines.push(`毒:${game.stats.poison} 爆弾:${game.stats.bomb}`);
+
+      document.getElementById("deckList").innerHTML = lines.join("<br>");
+    }
+
+    function log(text) {
+      const logEl = document.getElementById("log");
+      const div = document.createElement("div");
+      div.textContent = `・${text}`;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById("log").innerHTML = "";
+    }
+
+    function gameOver(reason) {
+      document.getElementById("app").innerHTML = `
+        <div class="panel game-over">
+          <h2>GAME OVER</h2>
+          <p>${reason}</p>
+          <p class="small">到達階層：${game.stage} / 撃破数：${game.killCount}</p>
+          <button class="primary" onclick="location.reload()">もう一度遊ぶ</button>
+        </div>
+      `;
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
